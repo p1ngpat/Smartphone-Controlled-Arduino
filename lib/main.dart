@@ -5,7 +5,12 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'widgets/sensor_monitor.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Disable flutter_blue_plus debug logging
+  await FlutterBluePlus.setLogLevel(LogLevel.none);
+
   runApp(const RobotControllerApp());
 }
 
@@ -100,6 +105,7 @@ class _RobotControllerPageState extends State<RobotControllerPage> {
 
     return scanGranted && connectGranted;
   }
+
   Future<void> subscribeToSensor() async {
     if (sensorCharacteristic == null) {
       return;
@@ -107,27 +113,26 @@ class _RobotControllerPageState extends State<RobotControllerPage> {
 
     await sensorSubscription?.cancel();
 
-    sensorSubscription =
-        sensorCharacteristic!.onValueReceived.listen((value) {
-          try {
-            String data = String.fromCharCodes(value);
-            List<String> readings = data.split(',');
+    sensorSubscription = sensorCharacteristic!.onValueReceived.listen((value) {
+      try {
+        String data = String.fromCharCodes(value);
+        List<String> readings = data.split(',');
 
-            if (readings.length != 2) return;
+        if (readings.length != 2) return;
 
-            double raw = double.parse(readings[0]);
-            double filtered = double.parse(readings[1]);
+        double raw = double.parse(readings[0]);
+        double filtered = double.parse(readings[1]);
 
-            if (!mounted) return;
+        if (!mounted) return;
 
-            setState(() {
-              rawDistance = raw;
-              filteredDistance = filtered;
-            });
-          } catch (e) {
-            debugPrint('Sensor parsing error: $e');
-          }
+        setState(() {
+          rawDistance = raw;
+          filteredDistance = filtered;
         });
+      } catch (e) {
+        debugPrint('Sensor parsing error: $e');
+      }
+    });
 
     await sensorCharacteristic!.setNotifyValue(true);
   }
@@ -172,14 +177,11 @@ class _RobotControllerPageState extends State<RobotControllerPage> {
             for (BluetoothService service in services) {
               if (service.uuid.toString().toLowerCase() ==
                   '12345678-1234-5678-1234-56789abcdef0') {
-
                 for (BluetoothCharacteristic characteristic
-                in service.characteristics) {
-
+                    in service.characteristics) {
                   // Find movement characteristic
                   if (characteristic.uuid.toString().toLowerCase() ==
                       '12345678-1234-5678-1234-56789abcdef1') {
-
                     movementCharacteristic = characteristic;
 
                     debugPrint('Movement characteristic found');
@@ -188,7 +190,6 @@ class _RobotControllerPageState extends State<RobotControllerPage> {
                   // Find ultrasonic sensor characteristic
                   if (characteristic.uuid.toString().toLowerCase() ==
                       '12345678-1234-5678-1234-56789abcdef2') {
-
                     sensorCharacteristic = characteristic;
 
                     debugPrint('Sensor characteristic found');
@@ -344,13 +345,14 @@ class _RobotControllerPageState extends State<RobotControllerPage> {
 
     debugPrint('Voice command sent: $command');
 
-    // Automatically stop after two seconds.
+    // Automatically stop after two seconds. will remove in longer trial
     if (command != 'S') {
       _voiceStopTimer = Timer(const Duration(seconds: 2), _stopRobot);
     }
   }
 
   // Stop robot movement.
+
   void _stopRobot() {
     _voiceStopTimer?.cancel();
     _voiceStopTimer = null;
@@ -458,7 +460,8 @@ class _RobotControllerPageState extends State<RobotControllerPage> {
             Text(
               'Last Command: $lastCommand',
               style: const TextStyle(fontSize: 18),
-            ),const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 20),
 
             SensorMonitor(
               rawDistance: rawDistance,

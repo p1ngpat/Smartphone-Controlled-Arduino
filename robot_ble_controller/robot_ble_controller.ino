@@ -374,9 +374,29 @@ void loop() {
     }
 
     // BLE disconnect safety
+    unsigned long disconnectTime = micros();
+
+    // Stop both motors and reset movement state
     stopMotors();
     currentMovement = 'S';
 
+    unsigned long stopTime = micros();
+
+    // Calculate safety response time
+    unsigned long responseTime = stopTime - disconnectTime;
+
     Serial.println("BLE disconnected");
+
+    Serial.print("Disconnect detected at: ");
+    Serial.print(disconnectTime);
+    Serial.println(" us");
+
+    Serial.print("Stop routine completed at: ");
+    Serial.print(stopTime);
+    Serial.println(" us");
+
+    Serial.print("Safety response time: ");
+    Serial.print(responseTime);
+    Serial.println(" us");;
   }
 }
